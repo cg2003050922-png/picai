@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+rembg[gpu]
+realesrgan-ncnn-vulkan-python
+torch>=2.0.0
+torchvision
+numpy
+opencv-python-headless
+Pillow

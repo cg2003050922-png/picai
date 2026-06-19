@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Image Tools</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --card2: #f5f5f5;
+    --border: #e8e8e8;
+    --text: #1a1a1a;
+    --text2: #6b6b6b;
+    --text3: #a0a0a0;
+    --accent: #1a1a1a;
+    --accent-hover: #333;
+    --green: #10b981;
+    --red: #ef4444;
+    --orange: #f59e0b;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.06);
+    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-lg: 20px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px;-webkit-font-smoothing:antialiased}
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; justify-content: center;
+    line-height: 1.5;
+  }
+
+  .app{width:100%;max-width:960px;padding:32px 24px 64px}
+
+  /* ── Nav ── */
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:16px 0 32px}
+  .nav-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15em;color:var(--text);text-decoration:none;letter-spacing:-0.01em}
+  .nav-logo svg{width:28px;height:28px}
+  .nav-right{display:flex;align-items:center;gap:12px}
+  .lang-btn{
+    padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);
+    font-size:0.8em;color:var(--text2);cursor:pointer;font-family:inherit;
+    transition: all 0.15s ease;
+  }
+  .lang-btn:hover{border-color:var(--text3);color:var(--text)}
+
+  .lang-dropdown{position:relative;display:inline-block}
+  .lang-menu{
+    display:none;position:absolute;right:0;top:100%;margin-top:6px;
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);
+    box-shadow:var(--shadow-lg);padding:4px;z-index:50;min-width:150px;
+  }
+  .lang-menu.show{display:block}
+  .lang-menu button{
+    display:block;width:100%;padding:10px 14px;border:none;background:none;text-align:left;
+    font-size:0.82em;color:var(--text);cursor:pointer;border-radius:6px;font-family:inherit;
+  }
+  .lang-menu button:hover{background:var(--card2)}
+  .lang-menu button.active{font-weight:600}
+
+  /* ── Hero ── */
+  .hero{text-align:center;padding:40px 0 48px}
+  .hero h1{font-size:2.6em;font-weight:700;letter-spacing:-0.03em;line-height:1.15;margin-bottom:12px}
+  .hero p{color:var(--text2);font-size:1.05em;max-width:500px;margin:0 auto;line-height:1.6}
+
+  /* ── Tool Selector ── */
+  .tool-selector{display:flex;gap:10px;justify-content:center;margin-bottom:40px;flex-wrap:wrap}
+  .tool-card{
+    flex:1;min-width:140px;max-width:200px;
+    padding:22px 18px;border-radius:var(--radius);border:1.5px solid var(--border);
+    background:var(--card);cursor:pointer;text-align:center;
+    transition: all 0.2s ease;box-shadow:var(--shadow-sm);
+  }
+  .tool-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+  .tool-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .tool-card .tool-icon{font-size:1.8em;margin-bottom:10px;display:block}
+  .tool-card .tool-name{font-weight:600;font-size:0.92em;margin-bottom:4px}
+  .tool-card .tool-desc{font-size:0.75em;color:var(--text2)}
+
+  /* ── Main Card ── */
+  .main-card{background:var(--card);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden}
+  .main-body{display:grid;grid-template-columns:1fr 1fr}
+  @media(max-width:720px){.main-body{grid-template-columns:1fr}}
+
+  .main-left,.main-right{padding:32px}
+  .main-left{border-right:1px solid var(--border)}
+  @media(max-width:720px){.main-left{border-right:none;border-bottom:1px solid var(--border)}}
+
+  .section-label{font-size:0.72em;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);margin-bottom:16px}
+
+  /* ── Upload ── */
+  .upload-area{
+    border:1.5px dashed var(--border);border-radius:var(--radius);padding:44px 20px;
+    text-align:center;cursor:pointer;transition:all 0.2s ease;background:var(--card2);
+    position:relative;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .upload-area:hover{border-color:var(--text3);background:#f0f0f0}
+  .upload-area.has-image{padding:0;border-style:solid;border-color:var(--border);background:none}
+  .upload-area.has-image img{width:100%;max-height:300px;object-fit:contain;border-radius:var(--radius-sm)}
+  .upload-area .upload-icon{font-size:2.2em;margin-bottom:12px;opacity:0.5}
+  .upload-area .upload-text{font-size:0.88em;color:var(--text2)}
+  .upload-area .upload-hint{font-size:0.73em;color:var(--text3);margin-top:6px}
+  .upload-area input[type=file]{display:none}
+
+  /* ── Options ── */
+  .options{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  .option-pill{
+    padding:9px 16px;border-radius:20px;border:1px solid var(--border);
+    background:var(--card);font-size:0.82em;color:var(--text2);
+    cursor:pointer;font-family:inherit;transition:all 0.15s ease;
+    display:flex;align-items:center;gap:6px;
+  }
+  .option-pill:hover{border-color:var(--text3);color:var(--text)}
+  .option-pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  .option-select{
+    padding:9px 14px;border-radius:20px;border:1px solid var(--border);
+    background:var(--card);font-size:0.82em;color:var(--text);
+    cursor:pointer;font-family:inherit;
+  }
+
+  /* ── Button ── */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:13px 28px;border-radius:24px;font-size:0.9em;font-weight:600;
+    border:none;cursor:pointer;font-family:inherit;transition:all 0.15s ease;
+    letter-spacing:-0.01em;
+  }
+  .btn-primary{background:var(--accent);color:#fff;width:100%;margin-top:20px}
+  .btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+  .btn-primary:disabled{opacity:0.35;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-download{background:var(--green);color:#fff;width:100%;margin-top:16px}
+  .btn-download:hover{filter:brightness(1.08)}
+
+  /* ── Result ── */
+  .result-area{min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3)}
+  .result-area .placeholder{font-size:0.85em;color:var(--text3);text-align:center;line-height:1.6}
+  .result-area img{width:100%;max-height:300px;object-fit:contain;border-radius:var(--radius-sm)}
+  .result-meta{margin-top:14px;font-size:0.78em;color:var(--text2);text-align:center}
+
+  /* ── Usage ── */
+  .usage-row{display:flex;gap:10px;justify-content:center;margin-bottom:36px;flex-wrap:wrap}
+  .usage-dot{display:flex;align-items:center;gap:7px;font-size:0.78em;color:var(--text2)}
+  .usage-dot .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .usage-dot .dot.warn{background:var(--orange)}
+  .usage-dot .dot.end{background:var(--red)}
+
+  /* ── Overlay ── */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,0.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;flex-direction:column;gap:20px}
+  .overlay.active{display:flex}
+  .spinner{width:36px;height:36px;border:2.5px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── Toast ── */
+  .toast{position:fixed;top:28px;right:28px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 22px;font-size:0.84em;z-index:200;box-shadow:var(--shadow-lg);animation:in 0.25s ease;max-width:340px}
+  .toast.err{border-left:3px solid var(--red)}
+  .toast.ok{border-left:3px solid var(--green)}
+  @keyframes in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── Ads ── */
+  .ad-slot{overflow:hidden;border-radius:var(--radius);margin:0 auto}
+  .ad-slot .ad-placeholder{
+    display:flex;align-items:center;justify-content:center;
+    background:var(--card2);border:1px dashed var(--border);
+    color:var(--text3);font-size:0.72em;letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  .ad-top{max-width:728px;margin-bottom:32px}
+  .ad-top .ad-placeholder{min-height:90px}
+  .ad-sidebar .ad-placeholder{min-height:250px;max-width:300px;margin:0 auto 24px}
+  .ad-bottom{max-width:728px;margin-top:28px;margin-bottom:0}
+  .ad-bottom .ad-placeholder{min-height:90px}
+  .ad-inline{max-width:728px;margin:0 auto 20px}
+  .ad-inline .ad-placeholder{min-height:90px}
+
+  /* ── Modal ── */
+  .modal{display:none;position:fixed;inset:0;z-index:300;align-items:center;justify-content:center}
+  .modal.show{display:flex}
+  .modal-bg{position:absolute;inset:0;background:rgba(0,0,0,0.35);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  .modal-box{position:relative;background:var(--card);border-radius:var(--radius-lg);padding:36px 32px;max-width:500px;width:90%;box-shadow:0 24px 64px rgba(0,0,0,0.12);max-height:90vh;overflow-y:auto}
+  .modal-close{position:absolute;top:16px;right:16px;width:30px;height:30px;border-radius:50%;border:none;background:var(--card2);cursor:pointer;font-size:1em;display:flex;align-items:center;justify-content:center;color:var(--text2)}
+  .modal-close:hover{background:var(--border);color:var(--text)}
+  .modal-box h2{font-size:1.5em;font-weight:700;margin-bottom:6px;letter-spacing:-0.02em}
+  .modal-box .modal-sub{color:var(--text2);font-size:0.88em;margin-bottom:24px}
+
+  .plan-list{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+  .plan-card{border:1.5px solid var(--border);border-radius:var(--radius);padding:18px 20px;cursor:pointer;transition:all 0.15s ease;display:flex;align-items:center;justify-content:space-between}
+  .plan-card:hover{border-color:var(--text3)}
+  .plan-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .plan-card .plan-info .plan-name{font-weight:600;font-size:0.95em}
+  .plan-card .plan-info .plan-desc{font-size:0.75em;color:var(--text2);margin-top:2px}
+  .plan-card .plan-price{text-align:right}
+  .plan-card .plan-price .price{font-size:1.3em;font-weight:700}
+  .plan-card .plan-price .period{font-size:0.72em;color:var(--text2)}
+
+  .pay-btn{display:block;width:100%;padding:14px;border-radius:24px;border:none;font-size:0.95em;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s ease;text-align:center}
+  .pay-btn-stripe{background:var(--accent);color:#fff;margin-bottom:12px}
+  .pay-btn-stripe:hover{background:var(--accent-hover)}
+  .pay-btn-wechat{background:#09bb07;color:#fff;margin-bottom:12px}
+  .pay-btn-wechat:hover{filter:brightness(1.08)}
+  .divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--text3);font-size:0.78em}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  .qrcode-box{text-align:center;padding:16px;background:var(--card2);border-radius:var(--radius);margin-bottom:16px}
+  .qrcode-box .qr-img{width:160px;height:160px;margin:0 auto 8px;background:#fff;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.75em;color:var(--text3)}
+  .qrcode-box .qr-hint{font-size:0.75em;color:var(--text2);line-height:1.5}
+
+  .activate-input{display:flex;gap:8px;margin-top:12px}
+  .activate-input input{flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:0.88em;font-family:monospace;letter-spacing:0.05em;text-transform:uppercase;background:var(--card2)}
+  .activate-input button{padding:10px 18px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font-family:inherit;font-size:0.84em;white-space:nowrap}
+  .activate-input button:hover{background:var(--accent-hover)}
+
+  .vip-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:0.7em;font-weight:600;background:#fef3c7;color:#92400e}
+
+  /* ── Footer ── */
+  .footer{text-align:center;padding:40px 0 0;color:var(--text3);font-size:0.75em}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Nav -->
+  <nav class="nav">
+    <a class="nav-logo" href="/">
+      <svg viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="7" fill="#1a1a1a"/><path d="M14 6l-6 6 2.5 2.5 3.5-3.5 6 6L22.5 15 14 6z" fill="#fff"/></svg>
+      PicAI
+    </a>
+    <div class="nav-right">
+      <button class="lang-btn" id="vipBtn" onclick="openPricing()" style="font-weight:600">⭐ <span data-i18n="vip_btn">升级</span></button>
+      <div class="lang-dropdown">
+        <button class="lang-btn" onclick="document.querySelector('.lang-menu').classList.toggle('show')" id="langCurrent">🌐 简体中文</button>
+        <div class="lang-menu" id="langMenu">
+        <button onclick="pickLang('zh-CN')" class="active">🇨🇳 简体中文</button>
+        <button onclick="pickLang('zh-TW')">🇹🇼 繁體中文</button>
+        <button onclick="pickLang('en')">🇺🇸 English</button>
+        <button onclick="pickLang('ja')">🇯🇵 日本語</button>
+        <button onclick="pickLang('ko')">🇰🇷 한국어</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Ad Slot 1: Top Banner (728x90 / responsive) -->
+  <div class="ad-slot ad-top">
+    <div class="ad-placeholder">Ad · 广告 · 広告</div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1 data-i18n="hero">AI 驱动的图片处理</h1>
+    <p data-i18n="hero_sub">本地 GPU 推理，不上传服务器，保护你的隐私</p>
+  </div>
+
+  <!-- Tool Selector -->
+  <div class="tool-selector">
+    <div class="tool-card active" data-tool="remove-bg" onclick="selectTool('remove-bg')">
+      <span class="tool-icon">✂️</span>
+      <div class="tool-name" data-i18n="card_bg_name">去背景</div>
+      <div class="tool-desc" data-i18n="card_bg_desc">移除图片背景</div>
+    </div>
+    <div class="tool-card" data-tool="upscale" onclick="selectTool('upscale')">
+      <span class="tool-icon">🔍</span>
+      <div class="tool-name" data-i18n="card_up_name">无损放大</div>
+      <div class="tool-desc" data-i18n="card_up_desc">2x / 4x 超分辨率</div>
+    </div>
+    <div class="tool-card" data-tool="restore" onclick="selectTool('restore')">
+      <span class="tool-icon">✨</span>
+      <div class="tool-name" data-i18n="card_rp_name">画质修复</div>
+      <div class="tool-desc" data-i18n="card_rp_desc">人脸增强 · 降噪</div>
+    </div>
+  </div>
+
+  <!-- Usage -->
+  <div class="usage-row">
+    <div class="usage-dot"><span class="dot" id="dot-bg"></span><span data-i18n="usage_bg">去背景</span>&nbsp;<strong id="cnt-bg">-</strong>/3</div>
+    <div class="usage-dot"><span class="dot" id="dot-up"></span><span data-i18n="usage_up">放大</span>&nbsp;<strong id="cnt-up">-</strong>/3</div>
+    <div class="usage-dot"><span class="dot" id="dot-rp"></span><span data-i18n="usage_rp">修复</span>&nbsp;<strong id="cnt-rp">-</strong>/3</div>
+  </div>
+
+  <!-- Ad Slot 2: Inline after tools -->
+  <div class="ad-slot ad-inline">
+    <div class="ad-placeholder">Advertisement · 广告位 · 広告枠</div>
+  </div>
+
+  <!-- Main Card -->
+  <div class="main-card">
+    <div class="main-body">
+      <!-- Left -->
+      <div class="main-left">
+        <div class="section-label" data-i18n="section_input">输入</div>
+        <div class="upload-area" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <span class="upload-icon">🖼️</span>
+          <span class="upload-text" data-i18n="upload_text">点击或拖拽上传图片</span>
+          <span class="upload-hint" data-i18n="upload_hint">JPG / PNG / WebP · 最大 20MB</span>
+          <img id="previewImg" style="display:none" alt="">
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+        </div>
+        <div class="options" id="toolOptions"></div>
+        <button class="btn btn-primary" id="processBtn" disabled onclick="processImage()">
+          → <span data-i18n="btn_go">开始处理</span>
+        </button>
+      </div>
+      <!-- Right -->
+      <div class="main-right">
+        <div class="section-label" data-i18n="section_output">输出</div>
+
+        <!-- Ad Slot 3: Sidebar (300x250) -->
+        <div class="ad-slot ad-sidebar">
+          <div class="ad-placeholder">Ad · 300×250</div>
+        </div>
+
+        <div class="result-area" id="resultArea">
+          <div class="placeholder" id="resultPlaceholder">
+            <span data-i18n="placeholder1">处理结果将显示在这里</span><br>
+            <span style="font-size:0.85em;opacity:0.6" data-i18n="placeholder2">上传图片后点击处理</span>
+          </div>
+          <img id="resultImg" style="display:none" alt="">
+          <div class="result-meta" id="resultInfo" style="display:none"></div>
+          <button class="btn btn-download" id="downloadBtn" style="display:none" onclick="downloadResult()">
+            ↓ <span data-i18n="btn_dl">下载</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pricing Modal -->
+  <div class="modal" id="pricingModal">
+    <div class="modal-bg" onclick="closePricing()"></div>
+    <div class="modal-box">
+      <button class="modal-close" onclick="closePricing()">✕</button>
+      <h2>⭐ PicAI Pro</h2>
+      <p class="modal-sub">解锁无限使用 · 无水印 · 优先处理</p>
+
+      <div class="plan-list" id="planList"></div>
+
+      <!-- Stripe (国际信用卡 + 微信 + 支付宝) -->
+      <button class="pay-btn pay-btn-stripe" id="btnStripe" style="display:none" onclick="payStripe()">
+        💳 Pay by Card / WeChat / Alipay
+      </button>
+
+      <!-- 国内手动支付（微信） -->
+      <button class="pay-btn pay-btn-wechat" id="btnWechat" onclick="toggleWechat()">
+        💚 微信支付（国内用户）
+      </button>
+      <div id="wechatSection" style="display:none">
+        <div class="qrcode-box">
+          <div class="qr-img">
+            <div style="font-size:0.75em;color:var(--text3);margin-bottom:4px">微信扫码支付</div>
+            <div style="font-size:2em;font-weight:700">¥<span id="qrPrice">9.9</span></div>
+            <div style="font-size:0.72em;color:var(--text2)"><span id="qrPlanName">月度会员</span></div>
+          </div>
+          <div class="qr-hint">
+            1. 微信扫码支付对应金额<br>
+            2. 支付备注填写你的邮箱<br>
+            3. 客服会在 24h 内发送激活码
+          </div>
+        </div>
+        <div class="divider">或直接输入激活码</div>
+      </div>
+
+      <!-- 国内手动支付（支付宝） -->
+      <button class="pay-btn" id="btnAlipay" onclick="toggleAlipay()" style="background:#1677ff;color:#fff;margin-bottom:12px">
+        💙 支付宝（国内用户）
+      </button>
+      <div id="alipaySection" style="display:none">
+        <div class="qrcode-box">
+          <div class="qr-img">
+            <div style="font-size:0.75em;color:var(--text3);margin-bottom:4px">支付宝扫码支付</div>
+            <div style="font-size:2em;font-weight:700">¥<span id="aliPrice">9.9</span></div>
+            <div style="font-size:0.72em;color:var(--text2)"><span id="aliPlanName">月度会员</span></div>
+          </div>
+          <div class="qr-hint">
+            1. 支付宝扫码支付对应金额<br>
+            2. 支付备注填写你的邮箱<br>
+            3. 客服会在 24h 内发送激活码
+          </div>
+        </div>
+      </div>
+
+      <div class="divider" id="codeDivider">已有激活码</div>
+      <div class="activate-input">
+        <input type="text" id="vipCodeInput" placeholder="VIP-XXXXXXXX" maxlength="16">
+        <button onclick="activateVIP()">激活</button>
+      </div>
+      <div id="activateMsg" style="margin-top:8px;font-size:0.8em"></div>
+    </div>
+  </div>
+
+  <!-- Ad Slot 4: Bottom Banner -->
+  <div class="ad-slot ad-bottom">
+    <div class="ad-placeholder">Advertisement · 广告位 · 広告枠</div>
+  </div>
+
+  <div class="footer">PicAI · 本地 GPU 推理 · 隐私安全</div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay"><div class="spinner"></div><span style="font-size:0.9em;color:var(--text2)" data-i18n="processing">处理中…</span></div>
+
+<script>
+// ── i18n ──
+const I18N = {
+  'zh-CN':{hero:'AI 驱动的图片处理',hero_sub:'本地 GPU 推理，不上传服务器，保护你的隐私',
+    card_bg_name:'去背景',card_bg_desc:'移除图片背景',card_up_name:'无损放大',card_up_desc:'2x / 4x 超分辨率',card_rp_name:'画质修复',card_rp_desc:'人脸增强 · 降噪',
+    usage_bg:'去背景',usage_up:'放大',usage_rp:'修复',
+    section_input:'输入',section_output:'输出',
+    upload_text:'点击或拖拽上传图片',upload_hint:'JPG / PNG / WebP · 最大 20MB',
+    btn_go:'开始处理',btn_dl:'下载',
+    placeholder1:'处理结果将显示在这里',placeholder2:'上传图片后点击处理',
+    processing:'处理中…',
+    opt_fmt:'输出格式',opt_png:'PNG 透明',opt_webp:'WebP 小体积',
+    opt_scale:'倍数',opt_2x:'2x',opt_4x:'4x',
+    opt_type:'类型',opt_photo:'照片',opt_anime:'动漫',
+    opt_mode:'模式',opt_face:'人脸修复',opt_denoise:'降噪',
+    toast_img:'请上传图片',toast_big:'文件过大（≤20MB）',toast_limit:'今日免费次数已用完',toast_fail:'处理失败',toast_ok:'完成',toast_net:'网络异常',
+    info_time:'耗时',info_size:'大小',info_face:'人脸',info_s:'s',info_kb:'KB',info_ge:'个',
+    lang_label:'🌐 简体中文'
+  },
+  'zh-TW':{hero:'AI 驅動的圖片處理',hero_sub:'本地 GPU 推理，不上傳伺服器，保護你的隱私',
+    card_bg_name:'去背景',card_bg_desc:'移除圖片背景',card_up_name:'無損放大',card_up_desc:'2x / 4x 超解析度',card_rp_name:'畫質修復',card_rp_desc:'人臉增強 · 降噪',
+    usage_bg:'去背景',usage_up:'放大',usage_rp:'修復',
+    section_input:'輸入',section_output:'輸出',
+    upload_text:'點擊或拖曳上傳圖片',upload_hint:'JPG / PNG / WebP · 最大 20MB',
+    btn_go:'開始處理',btn_dl:'下載',
+    placeholder1:'處理結果將顯示在這裡',placeholder2:'上傳圖片後點擊處理',
+    processing:'處理中…',
+    opt_fmt:'輸出格式',opt_png:'PNG 透明',opt_webp:'WebP 小體積',
+    opt_scale:'倍數',opt_2x:'2x',opt_4x:'4x',
+    opt_type:'類型',opt_photo:'照片',opt_anime:'動漫',
+    opt_mode:'模式',opt_face:'人臉修復',opt_denoise:'降噪',
+    toast_img:'請上傳圖片',toast_big:'檔案過大（≤20MB）',toast_limit:'今日免費次數已用完',toast_fail:'處理失敗',toast_ok:'完成',toast_net:'網路異常',
+    info_time:'耗時',info_size:'大小',info_face:'人臉',info_s:'秒',info_kb:'KB',info_ge:'個',
+    lang_label:'🌐 繁體中文'
+  },
+  'en':{hero:'AI-Powered Image Processing',hero_sub:'Local GPU inference. No uploads. Your images stay private.',
+    card_bg_name:'Remove BG',card_bg_desc:'Remove backgrounds',card_up_name:'Upscale',card_up_desc:'2x / 4x super resolution',card_rp_name:'Restore',card_rp_desc:'Face enhance · Denoise',
+    usage_bg:'Remove BG',usage_up:'Upscale',usage_rp:'Restore',
+    section_input:'Input',section_output:'Output',
+    upload_text:'Click or drag to upload',upload_hint:'JPG / PNG / WebP · Max 20MB',
+    btn_go:'Process',btn_dl:'Download',
+    placeholder1:'Your result will appear here',placeholder2:'Upload an image to get started',
+    processing:'Processing…',
+    opt_fmt:'Format',opt_png:'PNG',opt_webp:'WebP',
+    opt_scale:'Scale',opt_2x:'2x',opt_4x:'4x',
+    opt_type:'Type',opt_photo:'Photo',opt_anime:'Anime',
+    opt_mode:'Mode',opt_face:'Face',opt_denoise:'Denoise',
+    toast_img:'Please upload an image',toast_big:'File too large (≤20MB)',toast_limit:'Daily limit reached',toast_fail:'Failed',toast_ok:'Done',toast_net:'Network error',
+    info_time:'Time',info_size:'Size',info_face:'Faces',info_s:'s',info_kb:'KB',info_ge:'',
+    lang_label:'🌐 English'
+  },
+  'ja':{hero:'AI 画像処理',hero_sub:'ローカル GPU 推論。アップロード不要。安全に処理。',
+    card_bg_name:'背景除去',card_bg_desc:'背景を除去',card_up_name:'超解像',card_up_desc:'2x / 4x アップスケール',card_rp_name:'復元',card_rp_desc:'顔補正 · ノイズ除去',
+    usage_bg:'背景除去',usage_up:'拡大',usage_rp:'復元',
+    section_input:'入力',section_output:'出力',
+    upload_text:'クリックまたはドロップ',upload_hint:'JPG / PNG / WebP · 最大 20MB',
+    btn_go:'処理開始',btn_dl:'ダウンロード',
+    placeholder1:'処理結果がここに表示されます',placeholder2:'画像をアップロードしてください',
+    processing:'処理中…',
+    opt_fmt:'形式',opt_png:'PNG',opt_webp:'WebP',
+    opt_scale:'倍率',opt_2x:'2x',opt_4x:'4x',
+    opt_type:'種類',opt_photo:'写真',opt_anime:'アニメ',
+    opt_mode:'モード',opt_face:'顔',opt_denoise:'ノイズ除去',
+    toast_img:'画像を選択してください',toast_big:'サイズ超過（≤20MB）',toast_limit:'本日の上限に達しました',toast_fail:'失敗',toast_ok:'完了',toast_net:'通信エラー',
+    info_time:'時間',info_size:'サイズ',info_face:'顔',info_s:'秒',info_kb:'KB',info_ge:'',
+    lang_label:'🌐 日本語'
+  },
+  'ko':{hero:'AI 이미지 처리',hero_sub:'로컬 GPU 추론. 업로드 불필요. 안전하게 처리.',
+    card_bg_name:'배경 제거',card_bg_desc:'배경을 제거합니다',card_up_name:'업스케일',card_up_desc:'2x / 4x 초해상도',card_rp_name:'복원',card_rp_desc:'얼굴 보정 · 노이즈 제거',
+    usage_bg:'배경 제거',usage_up:'업스케일',usage_rp:'복원',
+    section_input:'입력',section_output:'출력',
+    upload_text:'클릭 또는 드래그',upload_hint:'JPG / PNG / WebP · 최대 20MB',
+    btn_go:'처리',btn_dl:'다운로드',
+    placeholder1:'결과가 여기에 표시됩니다',placeholder2:'이미지를 업로드하세요',
+    processing:'처리 중…',
+    opt_fmt:'형식',opt_png:'PNG',opt_webp:'WebP',
+    opt_scale:'배율',opt_2x:'2x',opt_4x:'4x',
+    opt_type:'유형',opt_photo:'사진',opt_anime:'애니',
+    opt_mode:'모드',opt_face:'얼굴',opt_denoise:'노이즈 제거',
+    toast_img:'이미지를 업로드하세요',toast_big:'파일 초과（≤20MB）',toast_limit:'오늘 횟수 소진',toast_fail:'실패',toast_ok:'완료',toast_net:'네트워크 오류',
+    info_time:'시간',info_size:'크기',info_face:'얼굴',info_s:'초',info_kb:'KB',info_ge:'개',
+    lang_label:'🌐 한국어'
+  }
+};
+
+const state = {
+  tool:'remove-bg',file:null,blob:null,usage:{},
+  admin: new URLSearchParams(location.search).get('key')||'',
+  lang: 'zh-CN'
+};
+
+function T(k){return (I18N[state.lang]||I18N['zh-CN'])[k]||k}
+
+function pickLang(l){
+  state.lang=l; localStorage.setItem('ailang',l);
+  document.querySelector('#langMenu').classList.remove('show');
+  document.getElementById('langCurrent').textContent=I18N[l].lang_label;
+  document.querySelectorAll('#langMenu button').forEach(b=>b.classList.toggle('active',b.textContent.includes(I18N[l].lang_label.split(' ')[1])));
+  applyI18n();
+}
+
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=T(el.dataset.i18n)});
+  document.title = 'PicAI — ' + T('card_bg_name');
+  updateOptions(); updateUsageLabels();
+}
+
+function updateUsageLabels(){
+  ['bg','up','rp'].forEach((s,i)=>{
+    const t=['remove-bg','upscale','restore'][i];
+    const el=document.querySelectorAll('.usage-dot')[i]?.querySelector('span:first-of-type + span');
+    if(el) el.textContent=T('usage_'+s);
+  });
+}
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded',()=>{
+  let sl = localStorage.getItem('ailang');
+  if(!sl){ const b=navigator.language; sl=b.startsWith('zh')?(b.includes('TW')||b.includes('HK')?'zh-TW':'zh-CN'):['en','ja','ko'].includes(b.slice(0,2))?b.slice(0,2):'zh-CN'; }
+  state.lang=sl;
+  document.getElementById('langCurrent').textContent=I18N[sl].lang_label;
+  applyI18n();
+  setupDragDrop();
+  updateOptions();
+  fetchUsage();
+  document.addEventListener('click',e=>{if(!e.target.closest('.lang-dropdown'))document.querySelector('#langMenu').classList.remove('show')});
+});
+
+function selectTool(t){
+  state.tool=t; state.file=null; state.blob=null;
+  document.querySelectorAll('.tool-card').forEach(c=>c.classList.toggle('active',c.dataset.tool===t));
+  resetAll(); updateOptions(); fetchUsage();
+}
+
+function updateOptions(){
+  const d=document.getElementById('toolOptions');
+  const t=state.tool;
+  if(t==='remove-bg') d.innerHTML=`
+    <span style="font-size:0.78em;color:var(--text3);align-self:center;margin-right:4px">${T('opt_fmt')}</span>
+    <button class="option-pill active" data-v="png" onclick="setOpt(this,'fmt')">${T('opt_png')}</button>
+    <button class="option-pill" data-v="webp" onclick="setOpt(this,'fmt')">${T('opt_webp')}</button>`;
+  else if(t==='upscale') d.innerHTML=`
+    <span style="font-size:0.78em;color:var(--text3);align-self:center;margin-right:4px">${T('opt_scale')}</span>
+    <button class="option-pill active" data-v="2" onclick="setOpt(this,'scale')">${T('opt_2x')}</button>
+    <button class="option-pill" data-v="4" onclick="setOpt(this,'scale')">${T('opt_4x')}</button>
+    <span style="font-size:0.78em;color:var(--text3);align-self:center;margin:0 4px">${T('opt_type')}</span>
+    <button class="option-pill active" data-v="photo" onclick="setOpt(this,'model')">${T('opt_photo')}</button>
+    <button class="option-pill" data-v="anime" onclick="setOpt(this,'model')">${T('opt_anime')}</button>`;
+  else d.innerHTML=`
+    <span style="font-size:0.78em;color:var(--text3);align-self:center;margin-right:4px">${T('opt_mode')}</span>
+    <button class="option-pill active" data-v="face" onclick="setOpt(this,'mode')">${T('opt_face')}</button>
+    <button class="option-pill" data-v="photo" onclick="setOpt(this,'mode')">${T('opt_denoise')}</button>`;
+}
+
+function setOpt(btn,group){
+  btn.parentElement.querySelectorAll(`[data-v]`).forEach(b=>{if(b.dataset.v) b.classList.remove('active')});
+  btn.classList.add('active');
+}
+
+function getOpt(group,dft){
+  const el=document.querySelector(`#toolOptions .option-pill.active[data-v]`);
+  return el?el.dataset.v:dft;
+}
+
+function setupDragDrop(){
+  const z=document.getElementById('uploadZone');
+  z.addEventListener('dragover',e=>{e.preventDefault();z.style.borderColor='var(--text3)'});
+  z.addEventListener('dragleave',()=>z.style.borderColor='');
+  z.addEventListener('drop',e=>{e.preventDefault();z.style.borderColor='';const f=e.dataTransfer.files[0];if(f)handleFile(f)});
+}
+
+function handleFile(f){
+  if(!f)return;
+  if(!f.type.startsWith('image/')){toast(T('toast_img'),'err');return}
+  if(f.size>20*1024*1024){toast(T('toast_big'),'err');return}
+  state.file=f;state.blob=null;resetResult();
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=document.getElementById('previewImg');img.src=e.target.result;img.style.display='block';
+    const z=document.getElementById('uploadZone');z.classList.add('has-image');
+    z.querySelector('.upload-icon').style.display='none';
+    z.querySelector('.upload-text').style.display='none';
+    z.querySelector('.upload-hint').style.display='none';
+    document.getElementById('processBtn').disabled=false;
+  };
+  r.readAsDataURL(f);
+}
+
+async function processImage(){
+  if(!state.file)return;
+  const fd=new FormData();fd.append('image',state.file);
+  if(state.admin)fd.append('key',state.admin);
+
+  const t=state.tool;
+  if(t==='remove-bg')fd.append('fmt',getOpt('fmt','png'));
+  else if(t==='upscale'){fd.append('scale',getOpt('scale','2'));fd.append('model',getOpt('model','photo'))}
+  else fd.append('mode',getOpt('mode','face'));
+
+  const ov=document.getElementById('overlay');ov.classList.add('active');
+  document.getElementById('processBtn').disabled=true;
+
+  try{
+    const r=await fetch(`/api/${t}`,{method:'POST',body:fd});const d=await r.json();
+    if(!r.ok||!d.success){toast(d.limit_reached?T('toast_limit'):(d.error||T('toast_fail')),d.limit_reached?'warn':'err');return}
+    const b64=d.image_base64;const m=d.format==='webp'?'image/webp':'image/png';
+    const blob=b64ToBlob(b64,m);state.blob=blob;
+    const url=URL.createObjectURL(blob);
+    const ri=document.getElementById('resultImg');ri.src=url;ri.style.display='block';
+    document.getElementById('resultPlaceholder').style.display='none';
+    document.getElementById('downloadBtn').style.display='inline-flex';
+    const meta=document.getElementById('resultInfo');meta.style.display='block';
+    let txt=`${T('info_time')}: ${(d.duration_ms/1000).toFixed(1)}${T('info_s')} · ${T('info_size')}: ${d.size_kb}${T('info_kb')}`;
+    if(d.face_count!==undefined)txt+=` · ${T('info_face')}: ${d.face_count}${T('info_ge')}`;
+    if(d.upscaled_size)txt+=` · ${d.original_size} → ${d.upscaled_size}`;
+    meta.textContent=txt;toast(T('toast_ok'),'ok');fetchUsage();
+  }catch(e){toast(T('toast_net'),'err')}
+  finally{ov.classList.remove('active');document.getElementById('processBtn').disabled=false}
+}
+
+function downloadResult(){
+  if(!state.blob)return;
+  const u=URL.createObjectURL(state.blob);const a=document.createElement('a');a.href=u;
+  a.download=`picai-${state.tool}.${state.tool==='remove-bg'?getOpt('fmt','png'):'png'}`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);
+}
+
+async function fetchUsage(){
+  try{
+    const r=await fetch('/api/usage');const d=await r.json();state.usage=d.tools||{};
+    ['remove-bg','upscale','restore'].forEach((t,i)=>{
+      const s=['bg','up','rp'][i];const info=state.usage[t];
+      if(!info)return;
+      const c=document.getElementById(`cnt-${s}`);if(c)c.textContent=info.used;
+      const dot=document.getElementById(`dot-${s}`);
+      if(dot){dot.classList.remove('warn','end');if(info.remaining===0)dot.classList.add('end');else if(info.remaining<=1)dot.classList.add('warn')}
+    });
+  }catch(e){}
+}
+
+function b64ToBlob(b64,m){const c=atob(b64);const a=[];for(let o=0;o<c.length;o+=512){const s=c.slice(o,o+512);const n=new Array(s.length);for(let i=0;i<s.length;i++)n[i]=s.charCodeAt(i);a.push(new Uint8Array(n))}return new Blob(a,{type:m})}
+
+function resetAll(){
+  const img=document.getElementById('previewImg');img.style.display='none';img.src='';
+  const z=document.getElementById('uploadZone');z.classList.remove('has-image');z.style.borderColor='';
+  z.querySelector('.upload-icon').style.display='';
+  z.querySelector('.upload-text').style.display='';
+  z.querySelector('.upload-hint').style.display='';
+  document.getElementById('processBtn').disabled=true;
+  document.getElementById('fileInput').value='';
+  resetResult();
+}
+
+function resetResult(){
+  document.getElementById('resultImg').style.display='none';document.getElementById('resultImg').src='';
+  document.getElementById('resultPlaceholder').style.display='';
+  document.getElementById('resultInfo').style.display='none';
+  document.getElementById('downloadBtn').style.display='none';
+}
+
+function toast(m,t){const x=document.querySelector('.toast');if(x)x.remove();const el=document.createElement('div');el.className=`toast ${t}`;el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),3000)}
+
+// ── Payment ──
+let selectedPlan='monthly';
+async function openPricing(){document.getElementById('pricingModal').classList.add('show');await loadPlans()}
+function closePricing(){document.getElementById('pricingModal').classList.remove('show')}
+async function loadPlans(){
+  try{
+    const r=await fetch('/api/plans');const d=await r.json();
+    const list=document.getElementById('planList');
+    const idx=['monthly','yearly','lifetime'];
+    list.innerHTML=idx.map(id=>{
+      const p=d.plans.find(x=>x.id===id);if(!p)return'';
+      return `<div class="plan-card ${id===selectedPlan?'active':''}" onclick="selectPlan('${id}')"><div class="plan-info"><div class="plan-name">${p.name_zh} ${p.name_en}</div><div class="plan-desc">${p.days>=99999?'永久':p.days+'天'}</div></div><div class="plan-price"><span class="price">¥${p.price_cny}</span><span class="period"> / $${p.price_usd}</span></div></div>`;
+    }).join('');
+    // 支付按钮
+    if(d.stripe_enabled)document.getElementById('btnStripe').style.display='block';
+    if(d.is_vip){
+      document.getElementById('vipBtn').innerHTML='👑 VIP';
+      document.getElementById('vipBtn').style.background='#fef3c7';
+      document.getElementById('vipBtn').style.color='#92400e';
+      document.getElementById('vipBtn').style.border='none';
+    }
+  }catch(e){}
+}
+function selectPlan(id){selectedPlan=id;document.querySelectorAll('.plan-card').forEach((c,i)=>{const idx=['monthly','yearly','lifetime'];c.classList.toggle('active',idx[i]===id)})}
+function toggleWechat(){
+  const sec=document.getElementById('wechatSection');sec.style.display=sec.style.display==='none'?'block':'none';
+  document.getElementById('alipaySection').style.display='none';
+  const plans={monthly:{name:'月度会员',price:'9.9'},yearly:{name:'年度会员',price:'49'},lifetime:{name:'永久会员',price:'99'}};
+  const p=plans[selectedPlan]||plans.monthly;
+  document.getElementById('qrPrice').textContent=p.price;document.getElementById('qrPlanName').textContent=p.name
+}
+function toggleAlipay(){
+  const sec=document.getElementById('alipaySection');sec.style.display=sec.style.display==='none'?'block':'none';
+  document.getElementById('wechatSection').style.display='none';
+  const plans={monthly:{name:'月度会员',price:'9.9'},yearly:{name:'年度会员',price:'49'},lifetime:{name:'永久会员',price:'99'}};
+  const p=plans[selectedPlan]||plans.monthly;
+  document.getElementById('aliPrice').textContent=p.price;document.getElementById('aliPlanName').textContent=p.name
+}
+async function payStripe(){
+  try{
+    const r=await fetch('/api/create-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:selectedPlan,success_url:location.origin+location.pathname+'?paid=1&key='+state.admin,cancel_url:location.href})});
+    const d=await r.json();if(d.url)location.href=d.url;else alert(d.error||'Payment setup failed')
+  }catch(e){alert('Network error')}
+}
+async function activateVIP(){
+  const code=document.getElementById('vipCodeInput').value.trim();const msg=document.getElementById('activateMsg');
+  if(!code){msg.textContent='请输入激活码';msg.style.color='var(--red)';return}
+  try{
+    const r=await fetch('/api/vip/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const d=await r.json();
+    if(d.success){msg.textContent='✅ '+d.message+' · 到期:'+d.expire_date;msg.style.color='var(--green)';document.getElementById('vipBtn').innerHTML='👑 VIP';setTimeout(closePricing,1500)}
+    else{msg.textContent='❌ '+(d.error||'激活失败');msg.style.color='var(--red)'}
+  }catch(e){msg.textContent='网络错误';msg.style.color='var(--red)'}
+}
+(function(){
+  const paid=new URLSearchParams(location.search).get('paid');
+  if(paid==='1'){
+    fetch('/api/vip/status?key='+state.admin).then(r=>r.json()).then(d=>{
+      if(d.is_vip){document.getElementById('vipBtn').innerHTML='👑 VIP';document.getElementById('vipBtn').style.background='#fef3c7';document.getElementById('vipBtn').style.color='#92400e';document.getElementById('vipBtn').style.border='none';toast('🎉 VIP 激活成功！','ok')}
+    });
+    const u=new URL(location);u.searchParams.delete('paid');u.searchParams.delete('session_id');history.replaceState(null,'',u)
+  }
+})();
+
+document.addEventListener('paste',e=>{const items=e.clipboardData?.items;if(!items)return;for(const it of items){if(it.type.startsWith('image/')){const f=it.getAsFile();if(f)handleFile(f);break}}});
+</script>
+</body>
+</html>
