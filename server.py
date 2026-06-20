@@ -45,7 +45,7 @@ GFPGAN_DIR = MODEL_DIR / "GFPGAN"
 # Rate limit config
 USAGE_FILE = BASE_DIR / "usage.json"
 FREE_LIMIT_PER_TOOL = 3  # per IP per day per tool
-ADMIN_KEY = os.environ.get("ADMIN_KEY", "aibapu2024")  # 生产环境请设置环境变量
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "change-me-to-a-random-string")
 
 # ======================== Payment Config ========================
 # 环境变量配置（生产环境通过 .env 或系统环境变量设置）

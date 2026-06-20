@@ -17,7 +17,7 @@ BASE_DIR = Path(__file__).parent
 USAGE_FILE = BASE_DIR / "usage.json"
 VIP_FILE = BASE_DIR / "vip_users.json"
 FREE_LIMIT = 3
-ADMIN_KEY = os.environ.get("ADMIN_KEY", "aibapu2024")
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "change-me-to-a-random-string")
 
 # Stripe config
 STRIPE_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
