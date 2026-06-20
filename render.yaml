@@ -2,14 +2,16 @@ services:
   - type: web
     name: picai
     env: python
-    buildCommand: pip install fastapi uvicorn stripe
+    buildCommand: pip install fastapi uvicorn stripe httpx
     startCommand: python server_cloud.py
     plan: free
     envVars:
       - key: PORT
         value: 8080
       - key: SITE_URL
-        value: https://picai.onrender.com
+        value: https://picai-vr9f.onrender.com
+      - key: GPU_BACKEND_URL
+        sync: false
       - key: ADMIN_KEY
         sync: false
       - key: STRIPE_SECRET_KEY

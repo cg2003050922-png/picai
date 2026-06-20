@@ -67,16 +67,41 @@ async def usage(r: Request):
     ip = get_ip(r); today = datetime.now().strftime("%Y-%m-%d"); u = _load(USAGE_FILE)
     return {"ip":ip,"tools":{t:{"used":u.get(f"{ip}|{t}|{today}",0),"remaining":max(0,FREE_LIMIT-u.get(f"{ip}|{t}|{today}",0)),"limit":FREE_LIMIT} for t in ["remove-bg","upscale","restore"]}}
 
-# ── AI endpoints (cloud: redirect to local app) ──
+# ── AI endpoints (proxy to GPU backend) ──
+GPU_BACKEND = os.environ.get("GPU_BACKEND_URL", "")  # e.g. http://gpu-server:8081
+
+async def proxy_ai(request: Request, tool: str):
+    """将 AI 请求转发到 GPU 后端服务器"""
+    if not GPU_BACKEND:
+        return JSONResponse({"success":False,"error":"AI backend not configured"},status_code=503)
+    try:
+        import httpx
+        form = await request.form()
+        files = {}
+        data = {}
+        for key, value in form.items():
+            if hasattr(value, 'filename') and value.filename:
+                files[key] = (value.filename, await value.read(), value.content_type)
+            else:
+                data[key] = value
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            resp = await client.post(f"{GPU_BACKEND}/api/{tool}", data=data, files=files)
+            return JSONResponse(resp.json(), status_code=resp.status_code)
+    except Exception as e:
+        logger.exception(f"AI proxy failed: {tool}")
+        return JSONResponse({"success":False,"error":str(e)},status_code=503)
+
 @app.post("/api/remove-bg")
-async def remove_bg():
-    return JSONResponse({"success":False,"error":"AI processing unavailable on cloud. Download PicAI Desktop for full features."},status_code=503)
+async def remove_bg(request: Request):
+    return await proxy_ai(request, "remove-bg")
+
 @app.post("/api/upscale")
-async def upscale():
-    return JSONResponse({"success":False,"error":"AI processing unavailable on cloud. Download PicAI Desktop for full features."},status_code=503)
+async def upscale(request: Request):
+    return await proxy_ai(request, "upscale")
+
 @app.post("/api/restore")
-async def restore():
-    return JSONResponse({"success":False,"error":"AI processing unavailable on cloud. Download PicAI Desktop for full features."},status_code=503)
+async def restore(request: Request):
+    return await proxy_ai(request, "restore")
 
 # ── Plans ──
 @app.get("/api/plans")
